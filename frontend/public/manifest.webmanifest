@@ -1,0 +1,14 @@
+{
+  "name": "Yaply — Daily Communication Practice",
+  "short_name": "Yaply",
+  "description": "A little yap. A lot of growth.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffdf9",
+  "theme_color": "#fffdf9",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/yaply-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

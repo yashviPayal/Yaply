@@ -1,33 +1,109 @@
-# Environment
+# ==========================================
+# Yaply - Root Git Ignore
+# ==========================================
+
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
+!.env.sample
 
+# Backend environment files
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Frontend environment files
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# ==========================================
 # Python
+# ==========================================
 __pycache__/
 *.py[cod]
 *.pyo
-.venv/
+*$py.class
+.Python
 venv/
+.venv/
+env/
+ENV/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Node
+# ==========================================
+# Node.js / Frontend
+# ==========================================
 node_modules/
+frontend/node_modules/
 dist/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# IDE
-.vscode/
-.idea/
+# ==========================================
+# Local backups
+# ==========================================
+frontend-backup/
+backend-backup/
+*-backup/
+*.bak
+*.old
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Audio / generated files
+# ==========================================
+# Local databases, media, and data
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
 uploads/
+recordings/
 audio/
 *.wav
 *.mp3
 *.webm
+temp/
+tmp/
 
-# Logs
+# ==========================================
+# Logs & local notes
+# ==========================================
 *.log
+logs/
+Documentation.txt
+
+# ==========================================
+# Operating system files
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# IDE / Editor
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==========================================
+# Build / generated files
+# ==========================================
+build/
+coverage/
+.cache/
+
+# ==========================================
+# GitHub / deployment local files
+# ==========================================
+.vercel/
+.netlify/
