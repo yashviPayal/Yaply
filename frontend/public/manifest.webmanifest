@@ -1,14 +1,10 @@
 {
-  "name": "Yaply — Daily Communication Practice",
+  "name": "Yaply — Daily Communication Coach",
   "short_name": "Yaply",
   "description": "A little yap. A lot of growth.",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#fffdf9",
-  "theme_color": "#fffdf9",
-  "orientation": "portrait-primary",
-  "icons": [
-    { "src": "/yaply-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+  "background_color": "#fbf9f6",
+  "theme_color": "#7254d6",
+  "icons": [{ "src": "/yaply-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

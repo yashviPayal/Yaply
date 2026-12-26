@@ -1,22 +1,2 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap');
-
-:root {
-  font-family: 'DM Sans', sans-serif;
-  color: #28243a;
-  background: #fffdf9;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --ink: #28243a;
-  --muted: #817d8d;
-  --purple: #7656d8;
-  --line: #efedf3;
-  --cream: #fffdf9;
-}
-* { box-sizing: border-box; }
-html { min-width: 320px; background: var(--cream); }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-button { font: inherit; }
-button:focus-visible { outline: 3px solid #a58bf4; outline-offset: 3px; }
-#root { min-height: 100vh; }
-::selection { background: #e6dcff; color: #30234f; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{font-family:'DM Sans','Noto Sans Devanagari',sans-serif;color:#29243a;background:#fbf9f6;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}#root{min-height:100vh}::selection{background:#e8dfff}

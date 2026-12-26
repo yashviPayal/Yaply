@@ -1,454 +1,154 @@
 # Yaply
 
-### Yap your way to  better communication.
+**A little yap. A lot of growth.**
 
-**Your daily gym for better communication.**
+Yaply is a communication-skills coach that helps people practise speaking and expressing ideas through short, repeatable exercises and specific feedback. The current MVP supports English and Hindi and focuses on the **Daily Yap** activity.
 
-We have all heard the same advice: "Speak more confidently", "Improve your vocabulary", "Think before you speak", "Practice every day." The problem? Knowing what to do and actually putting it into practice are two very different things.
+## Current MVP
 
-Yaply is built to bridge that gap.
+- Anonymous Supabase sign-in.
+- English and Hindi interface and Daily Yap prompts.
+- Up to 60 seconds of microphone recording.
+- Sarvam Saaras v4 speech-to-text transcription.
+- Transcript-based coaching feedback, with optional Sarvam 105B feedback enhancement.
+- Optional Bulbul v4 playback of written feedback.
+- Supabase persistence for profile, transcript, feedback, score and practice history.
+- Row Level Security (RLS) policies to keep each user's records private.
 
-Yaply is a personal, AI-powered communication coach that turns everyday communication advice into small, structured, actionable practice. Through speaking exercises, reading aloud, discussions, quick-thinking challenges, and real-world scenarios, Yaply helps people develop the ability to express themselves clearly, think on their feet, and communicate with confidence.
+**In progress:** Read Aloud, Let's Discuss, Quick Think and Real Life scenarios are visible in the product but are not implemented in this MVP yet.
 
-Because becoming a better communicator shouldn't stop at knowing what you need to improve. It should start with actually practising it.
----
-
-## Table of Contents
-
-- [The Problem](#the-problem)
-- [Our Approach](#our-approach)
-- [Core Features](#core-features)
-- [How Yaply Works](#how-yaply-works)
-- [Feedback Philosophy](#feedback-philosophy)
-- [Product Principles](#product-principles)
-- [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Privacy and Safety](#privacy-and-safety)
-- [Current Version](#current-version)
-- [Roadmap](#roadmap)
-- [Future Possibilities](#future-possibilities)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## The Problem
-
-Being able to communicate effectively is essential in academic, professional, and everyday life. However, communication is rarely developed through deliberate and consistent practice.
-
-Many people struggle with:
-
-- Organizing thoughts quickly when asked an unexpected question.
-- Speaking confidently in interviews, presentations, and discussions.
-- Using appropriate vocabulary and constructing grammatically correct sentences.
-- Identifying awkward phrasing, repeated words, and verbal fillers.
-- Expressing opinions and explaining complex ideas clearly.
-- Receiving constructive feedback that helps them understand what to improve.
-
-Traditional language-learning platforms primarily emphasize vocabulary, grammar exercises, and language proficiency. While these are important, they do not fully address the broader skill of communication.
-
-**The missing piece is regular practice with meaningful, actionable feedback.**
-
-## Our Approach
-
-Yaply approaches communication as a skill that can be developed through small, consistent exercises.
-
-It combines familiar communication activities with personalized routines, guided practice, and evidence-based feedback.
-
-Users can practise at their own pace, choose the communication skills they want to improve, and gradually expand their learning goals.
-
-The objective is not simply to speak more. It is to communicate better.
-
-## Core Features
-
-The following describes the planned product experience. Features marked as planned are not necessarily implemented in the current release.
-
-### 1. Daily Yap
-
-Short, timed speaking exercises designed to improve spontaneous communication.
-
-Users receive a topic or question and express their thoughts within a limited time.
-
-### 2. Read Aloud
-
-Reading exercises that encourage users to practise reading fluency, sentence delivery, vocabulary, and verbal expression.
-
-### 3. Let's Discuss
-
-Opinion-based prompts and discussion exercises that encourage users to develop arguments, consider different perspectives, and communicate their reasoning.
-
-### 4. Quick Think
-
-Short exercises that challenge users to organize their thoughts and respond to unexpected questions.
-
-### 5. Real-Life Scenarios
-
-Practice situations based on everyday academic and professional interactions, including:
-
-- Interviews
-- Presentations
-- Networking
-- Workplace conversations
-- Group discussions
-- Introducing yourself and your ideas
-
-### 6. Personalized Daily Practice
-
-Users select their communication goals and interests during onboarding.
-
-Yaply uses these preferences to shape a daily practice routine, recommend relevant activities, and suggest topics that match the user's interests.
-
-### 7. Progress Tracking
-
-Progress should reflect actual improvement in communication skills rather than simply counting completed exercises.
-
-Users can track their development across different skill dimensions and review their overall performance over time.
-
----
-
-## How Yaply Works
-
-The intended user journey follows a simple cycle:
-
-1. **Choose your goals:** Select the communication skills you want to develop.
-2. **Set your preferences:** Select interests and preferred practice duration.
-3. **Assess your starting point:** Optionally complete an initial assessment.
-4. **Practise daily:** Complete short, personalized communication exercises.
-5. **Receive feedback:** Understand strengths, mistakes, and opportunities for improvement.
-6. **Try again:** Apply the suggestions and compare subsequent attempts.
-7. **Track progress:** Monitor improvement over time.
-
-The experience is designed to make meaningful practice approachable and sustainable.
-
-## Feedback Philosophy
-
-Feedback is one of Yaply's most important product components.
-
-It should be constructive, specific, balanced, and grounded in the user's actual response.
-
-The intended feedback system evaluates:
-
-| Dimension | What it evaluates |
-|---|---|
-| Grammar | Tense, articles, prepositions, sentence construction, and grammatical correctness |
-| Vocabulary | Word choice, repetition, and appropriate vocabulary |
-| Clarity | Whether the intended meaning is communicated effectively |
-| Structure | Organization and logical flow of ideas |
-| Relevance | Whether the response addresses the given prompt |
-| Pronunciation | Word-level pronunciation and speech delivery, where supported by audio analysis |
-| Fluency | Speech continuity, pacing, and verbal fillers, where supported by audio analysis |
-
-### Corrections, not just scores
-
-Yaply should identify mistakes rather than simply assigning a score.
-
-For relevant exercises, users should be able to see:
-
-- What they originally said.
-- What was incorrect or could be improved.
-- Why the correction is suggested.
-- A more natural or grammatically correct alternative.
-- A complete suggested version that preserves their intended meaning.
-
-Pronunciation feedback must be based on audio evidence. It should not be inferred from a transcript alone.
-
-## Product Principles
-
-The product is being developed around the following principles:
-
-**1. Communication over language learning**
-
-Yaply is a communication coach, not a conventional grammar or vocabulary application.
-
-**2. Consistency over intensity**
-
-Short, regular practice should be easier to sustain than occasional lengthy sessions.
-
-**3. Evidence-based feedback**
-
-Feedback should be traceable to the user's actual response rather than generic encouragement.
-
-**4. Personalization**
-
-Exercises should adapt to individual goals, interests, and progress.
-
-**5. AI as an enabler, not a dependency**
-
-Core activities should work wherever possible without requiring an LLM. AI should enhance the experience rather than become a single point of failure.
-
-**6. Provider independence**
-
-AI and speech services should be replaceable without requiring major changes to the application.
-
-**7. Privacy by design**
-
-Raw voice recordings should not be retained by default. Transcript retention and progress storage should follow clearly defined policies.
-
-**8. A focused personal experience**
-
-The initial product focuses on individual practice. Social and community-based practice can be considered in later versions.
-
----
-
-## Technology Stack
-
-The current project uses the following technologies:
-
-| Layer | Technology |
-|---|---|
-| Frontend | React |
-| Language | TypeScript |
-| Build tool | Vite |
-| Styling | CSS |
-| Backend | Python, FastAPI |
-| Database | PostgreSQL |
-| ORM | SQLAlchemy |
-| Application format | Progressive Web App (PWA) foundation |
-
-### AI and Speech Technologies
-
-The planned AI architecture is designed around interchangeable providers.
-
-Sarvam AI services are intended to support speech and language capabilities:
-
-- **Saaras:** Speech-to-text transcription.
-- **Sarvam 105B:** Language understanding and response evaluation.
-- **Bulbul:** Text-to-speech generation.
-
-The application will use provider-independent interfaces and adapters so that alternative services can be introduced without coupling the entire application to one vendor.
-
-These integrations are part of the planned architecture and should not be considered fully implemented in the current release.
-
----
-
-## Project Structure
-
-The project is organized into frontend and backend applications.
+## How it works
 
 ```text
-Yaply/
-│
-├── frontend/
-│   ├── public/
-│   │   ├── manifest.webmanifest
-│   │   ├── sw.js
-│   │   └── yaply-icon.svg
-│   │
-│   ├── src/
-│   │   ├── App.tsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.tsx
-│   │
-│   ├── index.html
-│   ├── package.json
-│   └── package-lock.json
-│
-├── backend/
-│   └── FastAPI application
-│
-├── .env.example
-├── .gitignore
-└── README.md
+React + Vite frontend
+  ├── Supabase Auth (anonymous session)
+  ├── Supabase database (profile and attempts, protected by RLS)
+  └── FastAPI backend
+        ├── verifies the Supabase access token
+        ├── temporarily receives the audio recording
+        ├── sends audio to Sarvam Saaras for transcription
+        ├── optionally sends transcript text to Sarvam 105B for feedback
+        └── optionally uses Sarvam Bulbul for feedback audio
 ```
 
-The structure will evolve as onboarding, exercise modules, provider adapters, and backend services are implemented.
+Yaply does not save raw audio in its database or persistent backend storage. The backend temporarily writes the upload for processing and deletes that temporary file after the request. The transcript and feedback are saved as an attempt. Audio is sent to Sarvam, so Sarvam's own processing and retention terms also apply.
 
----
+## Tech stack
 
-## Getting Started
+- Frontend: React, TypeScript, Vite
+- Backend: Python, FastAPI
+- Authentication and database: Supabase Auth and PostgreSQL
+- Speech and language services: Sarvam Saaras, optional Sarvam 105B and Bulbul
 
-### Prerequisites
+## Requirements
 
-- Node.js and npm
-- Python (for backend development)
-- PostgreSQL (when running database-backed functionality)
+- Node.js 22 or newer
+- Python 3.11 or 3.12 recommended
+- A Supabase project
+- A Sarvam API key
 
-### Frontend Setup
+Docker and a local PostgreSQL installation are not required for this version.
 
-Clone the repository:
+## Setup
 
-```bash
-git clone https://github.com/<your-username>/Yaply.git
+### 1. Clone the repository
+
+```powershell
+git clone <YOUR_GITHUB_REPOSITORY_URL>
 cd Yaply
 ```
 
-Navigate to the frontend:
+If you already have the project locally, open PowerShell in the project root (the folder containing `backend`, `frontend` and `supabase`).
 
-```bash
-cd frontend
+### 2. Configure Supabase
+
+1. Create a Supabase project.
+2. In Authentication settings, enable **Anonymous Sign-Ins**.
+3. Open SQL Editor and run the complete `supabase/schema.sql` file.
+4. Open Project Settings → API and copy the Project URL and publishable key (or legacy anon key).
+
+Do not use a Supabase `service_role` key in the frontend or in these environment files.
+
+### 3. Configure the frontend
+
+In PowerShell from the project root:
+
+```powershell
+Copy-Item .\frontend\.env.example .\frontend\.env.local
+notepad .\frontend\.env.local
 ```
 
-Install dependencies:
+Set the real values:
 
-```bash
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_LEGACY_ANON_KEY
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+### 4. Configure the backend
+
+```powershell
+Copy-Item .\backend\.env.example .\backend\.env
+notepad .\backend\.env
+```
+
+Set `SARVAM_API_KEY`, `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The backend Supabase URL and key must refer to the **same project** and use the same publishable/anon key as the frontend. Keep `backend/.env` private.
+
+### 5. Install and run the backend
+
+Open PowerShell Terminal 1 in the project root:
+
+```powershell
+cd .\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+If you use Python 3.11, replace `py -3.12` with `py -3.11`. Keep this terminal running.
+
+### 6. Install and run the frontend
+
+Open PowerShell Terminal 2 in the project root:
+
+```powershell
+cd .\frontend
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Build the application:
+Open the local URL printed by Vite, normally `http://127.0.0.1:5173`.
 
-```bash
-npm run build
-```
+## Verify the setup
 
-The frontend will be available at the local development URL displayed by Vite.
+- Backend health: `http://127.0.0.1:8000/health`
+- Backend API docs: `http://127.0.0.1:8000/docs`
+- Frontend: `http://127.0.0.1:5173`
+- The app should create an anonymous Supabase session and a profile row.
+- Record a short Daily Yap. A successful attempt should show a transcript and feedback and create a row in Supabase `attempts`.
 
-### Backend Setup
+If transcription reports a session verification problem, check that `backend/.env` contains the same `SUPABASE_URL` and `SUPABASE_ANON_KEY` as `frontend/.env.local`, then restart the backend. The backend terminal now logs the Supabase HTTP status or network exception without logging the user's access token or API key.
 
-Backend setup instructions will be expanded alongside the backend configuration, environment variables, and database integration.
+## Environment files and Git safety
 
-Do not commit API keys, database credentials, or other secrets.
+- `frontend/.env.local` contains the frontend Supabase URL/key and is ignored by Git.
+- `backend/.env` contains the Sarvam API key and backend Supabase configuration and is ignored by Git.
+- `.env.example` files contain placeholders only and are safe to commit.
+- Never commit Sarvam API keys, Supabase secret/service-role keys, access tokens, database passwords or real `.env` files.
 
----
+If a secret was committed to Git at any point, deleting the file in a later commit does not remove it from Git history. Rotate that key in its provider dashboard.
 
-## Privacy and Safety
+## Current limitations and next steps
 
-Yaply is intended to be designed with user privacy and safe interactions in mind.
-
-The product's planned privacy and safety measures include:
-
-- No default long-term retention of raw voice recordings.
-- Limited transcript retention under a defined rolling-window policy.
-- Longer-term storage of aggregate progress and skill-level feedback.
-- Input moderation to detect abusive or inappropriate submissions.
-- Output moderation to keep generated content appropriate.
-- Protection against malicious instructions embedded in user submissions.
-- Secure server-side handling of provider credentials.
-
-The exact transcript retention period and detailed data-management policies will be finalized before production deployment.
-
----
-
-## Current Version
-
-**Version: 0.1.0 — Initial UI Prototype**
-
-The current release establishes the initial visual direction and frontend foundation for Yaply.
-
-### Available in this version
-
-- Initial responsive application interface.
-- Home, practice, feedback, progress, and profile screens.
-- Initial PWA foundation.
-- Basic browser-based recording interaction.
-
-### Not yet implemented
-
-- Complete onboarding and goal personalization.
-- Initial communication-level assessment.
-- Production-ready authentication.
-- Complete backend integration.
-- End-to-end speech transcription and AI evaluation.
-- Grammar and pronunciation correction pipeline.
-- Provider-independent AI adapters.
-- AI fallback and moderation systems.
-- Persistent user progress and production-ready data management.
-
-This release is an early foundation, not a complete communication-coaching platform.
-
----
-
-## Roadmap
-
-### Version 0.2.0 — Personalization and Onboarding
-
-Planned:
-
-- Goal selection with a primary goal.
-- Interest-based topic preferences.
-- Personalized daily practice routines.
-- Preferred daily practice duration.
-- Optional initial skill assessment.
-- Improved application experience and onboarding flow.
-
-### Version 0.3.0 — Backend and Provider Architecture
-
-Planned:
-
-- Complete frontend-backend integration.
-- User and exercise data persistence.
-- Generic interfaces for STT, LLM, TTS, and moderation.
-- Provider-specific adapters.
-- Configurable primary and fallback providers.
-- Common structured feedback schema.
-
-### Version 0.4.0 — Intelligent Communication Feedback
-
-Planned:
-
-- Speech transcription integration.
-- AI-powered response evaluation.
-- Grammar and phrasing corrections.
-- Suggested corrected versions of user responses.
-- Audio-grounded pronunciation feedback.
-- Input and output moderation.
-- Graceful fallback when AI services are unavailable.
-
-### Version 0.5.0 — Progress and Personalization
-
-Planned:
-
-- Skill-specific progress tracking.
-- Personalized exercise recommendations.
-- Baseline assessment and level progression.
-- Improved feedback history.
-- Rolling transcript retention and aggregate progress storage.
-
-### Version 1.0.0 — Initial Stable Release
-
-Target:
-
-- Complete core communication practice experience.
-- Reliable user accounts and persistence.
-- Fully integrated AI and speech services.
-- Safe and privacy-conscious operation.
-- Installable, polished PWA experience.
-- Tested and documented core workflows.
-
----
-
-## Future Possibilities
-
-Features that may be explored beyond the initial release:
-
-- Multilingual communication practice.
-- Group discussions and community practice rooms.
-- Peer-to-peer communication exercises.
-- Advanced pronunciation and speech analysis.
-- More specialized practice tracks for professional communication.
-- Adaptive learning paths based on long-term performance.
-
-These are exploratory possibilities and are not commitments for the initial release.
-
----
-
-## Contributing
-
-Yaply is being developed with a focus on building a practical, accessible, and useful communication-coaching experience.
-
-Contributions, suggestions, and feedback are welcome.
-
-When contributing, please:
-
-1. Keep changes focused and maintainable.
-2. Avoid coupling application logic directly to external AI providers.
-3. Never commit secrets, credentials, or private user recordings.
-4. Document new features and important architectural decisions.
-5. Include appropriate testing for new functionality.
-
----
+- Daily Yap is the only fully implemented activity; the other four activities are planned/in progress.
+- Feedback is primarily transcript-based. It does not yet evaluate acoustic pronunciation, accent, intonation, confidence or vocal delivery.
+- Hindi feedback needs further tuning for natural phrasing and Hinglish.
+- Anonymous sessions are browser-specific. Clearing browser data or signing out can make an anonymous profile inaccessible; account linking should be added before public launch.
+- Add rate limits, abuse protection, monitoring and clear privacy disclosures before a public release.
 
 ## License
 
-A license will be added before the project is distributed for reuse.
-
----
-
-**Yaply — A little yap. A lot of growth.**
+Add a license before accepting external contributions or distributing the project.

@@ -1,109 +1,59 @@
-# ==========================================
-# Yaply - Root Git Ignore
-# ==========================================
-
-# Environment variables and secrets
+# Secrets and local environment files
 .env
 .env.*
 !.env.example
-!.env.sample
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
 
-# Backend environment files
-backend/.env
-backend/.env.*
-!backend/.env.example
-
-# Frontend environment files
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
-
-# ==========================================
 # Python
-# ==========================================
 __pycache__/
 *.py[cod]
 *.pyo
-*$py.class
-.Python
-venv/
 .venv/
+venv/
 env/
-ENV/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# ==========================================
-# Node.js / Frontend
-# ==========================================
+# Node / Vite
 node_modules/
-frontend/node_modules/
 dist/
-frontend/dist/
-.vite/
-*.tsbuildinfo
+dist-ssr/
+*.local
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-# ==========================================
-# Local backups
-# ==========================================
+# Local backups and generated artifacts
 frontend-backup/
-backend-backup/
-*-backup/
-*.bak
-*.old
-
-# ==========================================
-# Local databases, media, and data
-# ==========================================
-*.sqlite
-*.sqlite3
-*.db
+build03-backup-*/
+build03-update-backup-*/
+*.zip
 uploads/
-recordings/
 audio/
 *.wav
 *.mp3
 *.webm
-temp/
-tmp/
+*.m4a
+*.ogg
 
-# ==========================================
-# Logs & local notes
-# ==========================================
+# Logs
 *.log
 logs/
-Documentation.txt
 
-# ==========================================
-# Operating system files
-# ==========================================
+# Editors and operating systems
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# ==========================================
-# IDE / Editor
-# ==========================================
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# ==========================================
-# Build / generated files
-# ==========================================
-build/
-coverage/
+# Local test / cache files
 .cache/
-
-# ==========================================
-# GitHub / deployment local files
-# ==========================================
-.vercel/
-.netlify/
+.tmp/

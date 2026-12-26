@@ -1,0 +1,22 @@
+cd D:\projects\articulate-ai
+docker compose up -d
+
+docker ps 
+>> look for articulate-postgres
+
+
+-> another terminal
+cd D:\projects\articulate-ai\backend
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload
+
+-> on 3rd terminal
+cd D:\projects\articulate-ai\frontend
+docker run --rm -it -p 5173:5173 -v "${PWD}:/app" -w /app node:22-alpine sh
+npm run dev -- --host 0.0.0.0
+
+
+
+for shutdown 
+exit in fronted bash (cntrl -c )
+postgres-> docker compose down
