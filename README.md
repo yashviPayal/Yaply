@@ -1,118 +1,76 @@
-# Yaply
+# Yaply — Build 04
 
 **A little yap. A lot of growth.**
 
-Yaply is a communication-skills coach that helps people practise speaking and expressing ideas through short, repeatable exercises and specific feedback. The current MVP supports English and Hindi and focuses on the **Daily Yap** activity.
+Build 04 turns Yaply from a guest-only Daily Yap MVP into an account-based communication coach. It adds email/password accounts, a no-save guest trial, Read Aloud, Let's Discuss, grammar corrections, and a reusable Pronunciation Studio.
 
-## Current MVP
+## What's new in Build 04
 
-- Anonymous Supabase sign-in.
-- English and Hindi interface and Daily Yap prompts.
-- Up to 60 seconds of microphone recording.
-- Sarvam Saaras v4 speech-to-text transcription.
-- Transcript-based coaching feedback, with optional Sarvam 105B feedback enhancement.
-- Optional Bulbul v4 playback of written feedback.
-- Supabase persistence for profile, transcript, feedback, score and practice history.
-- Row Level Security (RLS) policies to keep each user's records private.
+### Accounts and guest trial
+- Email/password sign-up and sign-in through Supabase Auth.
+- Guest trial remains available without registration.
+- Guest users can record, transcribe and receive feedback, but attempts, transcripts, profiles and progress are not written to Yaply's database.
+- Signed-in users get a profile, saved attempts, history, streak and progress.
+- Existing anonymous sessions from Build 03 continue to work as guest sessions.
 
-**In progress:** Read Aloud, Let's Discuss, Quick Think and Real Life scenarios are visible in the product but are not implemented in this MVP yet.
+### Practice modules
+- **Daily Yap:** open-ended one-minute speaking prompt.
+- **Read Aloud:** user reads a supplied or editable passage; Yaply compares the reference words with Saaras' recognized transcript.
+- **Let's Discuss:** user answers a discussion question; Sarvam 105B evaluates clarity, reasoning, structure and language.
+- **Pronunciation Studio:** reusable practice area for reading a word, sentence or passage aloud. The same pronunciation practice can be opened from any activity's feedback.
 
-## How it works
+### Coaching feedback
+- Grammar corrections: original phrase, suggested correction and explanation (when returned by Sarvam 105B).
+- Better response: a clearer version that preserves the speaker's intended meaning.
+- Existing strengths, improvements, score, transcript metrics and Bulbul spoken feedback remain.
+- Read Aloud / Pronunciation Studio adds a reference-to-transcript word match, missed words and different/extra recognized words.
 
-```text
-React + Vite frontend
-  ├── Supabase Auth (anonymous session)
-  ├── Supabase database (profile and attempts, protected by RLS)
-  └── FastAPI backend
-        ├── verifies the Supabase access token
-        ├── temporarily receives the audio recording
-        ├── sends audio to Sarvam Saaras for transcription
-        ├── optionally sends transcript text to Sarvam 105B for feedback
-        └── optionally uses Sarvam Bulbul for feedback audio
-```
+## Important pronunciation limitation
 
-Yaply does not save raw audio in its database or persistent backend storage. The backend temporarily writes the upload for processing and deletes that temporary file after the request. The transcript and feedback are saved as an attempt. Audio is sent to Sarvam, so Sarvam's own processing and retention terms also apply.
+Build 04 does **not** claim phoneme-level pronunciation scoring. Saaras v4 is a speech-recognition model, not a dedicated pronunciation-assessment model. The pronunciation panel compares the expected text with the words Saaras recognized. This can identify words that may need another attempt, but it cannot reliably distinguish accent, phoneme quality, intonation or vocal confidence. Treat the percentage as a *recognized-word match*, not a pronunciation grade. The module is deliberately reusable so a dedicated acoustic assessment service can be added later without rebuilding the exercises.
 
-## Tech stack
+## Sarvam integration
+
+- **Saaras v4:** audio-to-text for Hindi and English.
+- **Sarvam 105B:** transcript-based coaching, grammar corrections and improved wording.
+- **Bulbul v4 Flash:** reads feedback aloud.
+
+Audio is temporarily processed and deleted by the backend after the request. Yaply stores transcripts and feedback only for signed-in users. Sarvam's own processing terms still apply to audio sent to its service.
+
+## Stack
 
 - Frontend: React, TypeScript, Vite
 - Backend: Python, FastAPI
-- Authentication and database: Supabase Auth and PostgreSQL
-- Speech and language services: Sarvam Saaras, optional Sarvam 105B and Bulbul
+- Auth/database: Supabase Auth + PostgreSQL + RLS
+- AI: Sarvam Saaras v4, Sarvam 105B, Bulbul v4 Flash
 
-## Requirements
+## Upgrade an existing Build 03 project
 
-- Node.js 22 or newer
-- Python 3.11 or 3.12 recommended
-- A Supabase project
-- A Sarvam API key
+1. Back up your project or commit your current working Build 03 state.
+2. Extract the Build 04 patch ZIP.
+3. Run `APPLY-BUILD-04.ps1` from your existing project root. It backs up every replaced file and does not overwrite `backend/.env` or `frontend/.env.local`.
+4. In Supabase SQL Editor, run `supabase/build04_auth.sql` **after** your original `supabase/schema.sql` has been applied.
+5. In Supabase Dashboard → Authentication → Sign In / Providers, enable **Email** and keep **Anonymous Sign-Ins** enabled for the guest trial.
+6. Keep your existing environment values. `SARVAM_ENABLE_105B=true` and `SARVAM_ENABLE_BULBUL=true` should remain enabled for full feedback.
+7. Restart the backend and frontend.
 
-Docker and a local PostgreSQL installation are not required for this version.
+## Environment files
 
-## Setup
+No new secret is required. Keep the same values in `frontend/.env.local` and `backend/.env` as Build 03. Backend `SUPABASE_URL` and `SUPABASE_ANON_KEY` must match the frontend Supabase project URL and publishable/legacy anon key. Never expose the Sarvam key or Supabase secret/service-role key in the frontend.
 
-### 1. Clone the repository
+## Run locally (Windows PowerShell)
 
-```powershell
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd Yaply
-```
-
-If you already have the project locally, open PowerShell in the project root (the folder containing `backend`, `frontend` and `supabase`).
-
-### 2. Configure Supabase
-
-1. Create a Supabase project.
-2. In Authentication settings, enable **Anonymous Sign-Ins**.
-3. Open SQL Editor and run the complete `supabase/schema.sql` file.
-4. Open Project Settings → API and copy the Project URL and publishable key (or legacy anon key).
-
-Do not use a Supabase `service_role` key in the frontend or in these environment files.
-
-### 3. Configure the frontend
-
-In PowerShell from the project root:
-
-```powershell
-Copy-Item .\frontend\.env.example .\frontend\.env.local
-notepad .\frontend\.env.local
-```
-
-Set the real values:
-
-```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_LEGACY_ANON_KEY
-VITE_API_BASE_URL=http://127.0.0.1:8000
-```
-
-### 4. Configure the backend
-
-```powershell
-Copy-Item .\backend\.env.example .\backend\.env
-notepad .\backend\.env
-```
-
-Set `SARVAM_API_KEY`, `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The backend Supabase URL and key must refer to the **same project** and use the same publishable/anon key as the frontend. Keep `backend/.env` private.
-
-### 5. Install and run the backend
-
-Open PowerShell Terminal 1 in the project root:
+Terminal 1:
 
 ```powershell
 cd .\backend
-py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-If you use Python 3.11, replace `py -3.12` with `py -3.11`. Keep this terminal running.
-
-### 6. Install and run the frontend
-
-Open PowerShell Terminal 2 in the project root:
+Terminal 2:
 
 ```powershell
 cd .\frontend
@@ -120,35 +78,39 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://127.0.0.1:5173`.
+Open the Vite URL, normally `http://127.0.0.1:5173`.
 
-## Verify the setup
+## Supabase account configuration
 
-- Backend health: `http://127.0.0.1:8000/health`
-- Backend API docs: `http://127.0.0.1:8000/docs`
-- Frontend: `http://127.0.0.1:5173`
-- The app should create an anonymous Supabase session and a profile row.
-- Record a short Daily Yap. A successful attempt should show a transcript and feedback and create a row in Supabase `attempts`.
+- Enable Email provider for email/password authentication.
+- Keep Anonymous Sign-Ins enabled for guests.
+- For development, decide whether email confirmation is enabled. If enabled, new users must confirm their email before signing in. For public launch, keep email confirmation enabled and configure the Supabase Auth Site URL and redirect URLs for the deployed domain.
+- Run the Build 04 SQL migration. It updates RLS policies so anonymous JWTs cannot read or write `profiles` or `attempts`; signed-in users can access only their own rows.
 
-If transcription reports a session verification problem, check that `backend/.env` contains the same `SUPABASE_URL` and `SUPABASE_ANON_KEY` as `frontend/.env.local`, then restart the backend. The backend terminal now logs the Supabase HTTP status or network exception without logging the user's access token or API key.
+## Verification checklist
 
-## Environment files and Git safety
+- [ ] Guest trial starts without an email/password.
+- [ ] Guest can record Daily Yap, Read Aloud and Let's Discuss.
+- [ ] Guest attempts do not create rows in `profiles` or `attempts`.
+- [ ] Email sign-up and sign-in work.
+- [ ] Signed-in account creates/loads one profile.
+- [ ] Daily Yap saves an attempt for signed-in users.
+- [ ] Read Aloud returns transcript and recognized-word comparison.
+- [ ] Let's Discuss returns transcript, grammar feedback and a better-response example when Sarvam 105B returns them.
+- [ ] Pronunciation Studio works independently.
+- [ ] Feedback from any activity can open Pronunciation Studio using that transcript as the practice text.
+- [ ] Bulbul feedback playback still works.
+- [ ] Sign out and sign in again; saved attempts remain available.
+- [ ] A guest cannot read or write progress through Supabase RLS.
 
-- `frontend/.env.local` contains the frontend Supabase URL/key and is ignored by Git.
-- `backend/.env` contains the Sarvam API key and backend Supabase configuration and is ignored by Git.
-- `.env.example` files contain placeholders only and are safe to commit.
-- Never commit Sarvam API keys, Supabase secret/service-role keys, access tokens, database passwords or real `.env` files.
+## Current limitations
 
-If a secret was committed to Git at any point, deleting the file in a later commit does not remove it from Git history. Rotate that key in its provider dashboard.
+- Pronunciation is recognition-based text alignment, not phoneme-level acoustic evaluation.
+- Grammar corrections and improved responses depend on Sarvam 105B; if it is unavailable, the base transcript feedback remains, but detailed grammar corrections may be empty.
+- Let's Discuss currently provides a prompt and transcript-based coaching; a live multi-turn AI conversation partner is a later build.
+- Quick Think and Real Life roleplay are planned for a later build.
+- Add rate limits, abuse protection, monitoring, account recovery and privacy/legal review before a public launch.
 
-## Current limitations and next steps
+## Build history
 
-- Daily Yap is the only fully implemented activity; the other four activities are planned/in progress.
-- Feedback is primarily transcript-based. It does not yet evaluate acoustic pronunciation, accent, intonation, confidence or vocal delivery.
-- Hindi feedback needs further tuning for natural phrasing and Hinglish.
-- Anonymous sessions are browser-specific. Clearing browser data or signing out can make an anonymous profile inaccessible; account linking should be added before public launch.
-- Add rate limits, abuse protection, monitoring and clear privacy disclosures before a public release.
-
-## License
-
-Add a license before accepting external contributions or distributing the project.
+See `BUILD-LOG.md` for the milestone history and implementation notes.

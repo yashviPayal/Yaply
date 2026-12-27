@@ -24,7 +24,7 @@ SARVAM_ENABLE_105B = os.getenv("SARVAM_ENABLE_105B", "true").lower() == "true"
 SARVAM_ENABLE_BULBUL = os.getenv("SARVAM_ENABLE_BULBUL", "true").lower() == "true"
 ALLOWED_ORIGINS = [item.strip() for item in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if item.strip()]
 
-app = FastAPI(title="Yaply API", version="0.3.0", description="Yaply speech transcription and communication coaching API")
+app = FastAPI(title="Yaply API", version="0.4.0", description="Yaply speech transcription and communication coaching API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -193,7 +193,7 @@ def build_feedback(transcript: str, duration: float, language: str, prompt: str)
 
 
 
-def improve_feedback_with_105b(transcript: str, duration: float, language: str, prompt: str, baseline: dict) -> dict:
+def improve_feedback_with_105b(transcript: str, duration: float, language: str, prompt: str, baseline: dict, activity: str = "daily-yap") -> dict:
     """Use Sarvam 105B for grounded language coaching; retain deterministic metrics."""
     client = SarvamAI(api_subscription_key=SARVAM_API_KEY)
     language_name = "Hindi" if language == "hi" else "English"
@@ -203,15 +203,17 @@ def improve_feedback_with_105b(transcript: str, duration: float, language: str, 
         "pronunciation, confidence, intonation, emotion or vocal delivery from text. "
         "Do not invent transcript quotes. Return valid JSON only with keys: score (integer 0-100), "
         "summary (string), strengths (array of 1-3 specific strings), improvements (array of 1-4 "
-        "specific actionable strings), next_tip (one practical sentence). "
+        "specific actionable strings), grammar_corrections (array of objects with original, correction, explanation), "
+        "better_response (string), next_tip (one practical sentence). "
         f"Write all feedback in {language_name}. Be specific, encouraging, and concise."
     )
     user = {
+        "activity": activity,
         "exercise_prompt": prompt,
         "transcript": transcript[:5000],
         "duration_seconds": round(duration),
         "baseline_metrics": baseline.get("metrics", {}),
-        "instruction": "Assess clarity, structure, relevance, reasoning, examples, concision and repeated filler words. Give actionable corrections."
+        "instruction": "Assess clarity, structure, relevance, reasoning, examples, concision, grammar and repeated filler words. Quote only exact transcript spans for grammar corrections. Provide a natural improved version preserving the speaker intent. Give actionable corrections."
     }
     response = client.chat.completions_v2(
         model="sarvam-105b",
@@ -228,12 +230,24 @@ def improve_feedback_with_105b(transcript: str, duration: float, language: str, 
     score = max(0, min(100, int(parsed.get("score", baseline["score"]))))
     strengths = [str(x).strip() for x in parsed.get("strengths", []) if str(x).strip()][:4]
     improvements = [str(x).strip() for x in parsed.get("improvements", []) if str(x).strip()][:4]
+    raw_corrections = parsed.get("grammar_corrections", [])
+    corrections = []
+    if isinstance(raw_corrections, list):
+        for item in raw_corrections[:8]:
+            if isinstance(item, dict) and item.get("original") and item.get("correction"):
+                corrections.append({
+                    "original": str(item["original"])[:300],
+                    "correction": str(item["correction"])[:300],
+                    "explanation": str(item.get("explanation") or "")[:500],
+                })
     baseline.update({
         "score": score,
         "summary": str(parsed.get("summary") or baseline["summary"])[:500],
         "strengths": strengths or baseline["strengths"],
         "improvements": improvements or baseline["improvements"],
         "next_tip": str(parsed.get("next_tip") or baseline["next_tip"])[:500],
+        "grammar_corrections": corrections,
+        "better_response": str(parsed.get("better_response") or "")[:2500],
         "feedback_source": "sarvam-105b",
     })
     return baseline
@@ -252,6 +266,30 @@ def generate_bulbul_audio(text: str, language: str) -> str:
     if not response.audios:
         raise RuntimeError("Bulbul did not return audio.")
     return response.audios[0]
+
+
+def compare_reading(reference_text: str, transcript: str, language: str) -> dict:
+    """Recognition-based reading alignment; not phonetic/acoustic pronunciation scoring."""
+    import difflib
+    def words(value: str) -> list[str]:
+        return re.findall(r"[\w’']+", value.casefold(), flags=re.UNICODE)
+    expected = words(reference_text)
+    spoken = words(transcript)
+    matcher = difflib.SequenceMatcher(a=expected, b=spoken, autojunk=False)
+    matched, missed, extra = [], [], []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal": matched.extend(expected[i1:i2])
+        elif tag in {"replace", "delete"}: missed.extend(expected[i1:i2])
+        if tag in {"replace", "insert"}: extra.extend(spoken[j1:j2])
+    accuracy = round(100 * len(matched) / max(1, len(expected)))
+    return {
+        "reference_word_count": len(expected),
+        "recognized_word_count": len(matched),
+        "accuracy_percent": accuracy,
+        "missed_words": missed[:20],
+        "different_or_extra_words": extra[:20],
+        "assessment_scope": "This is a speech-recognition comparison against the reference text. It can flag words Saaras did not recognize as expected, but it is not a phoneme-level or acoustic pronunciation score."
+    }
 
 
 class SpeakRequest(BaseModel):
@@ -281,7 +319,7 @@ def transcribe_file(path: str, language: str) -> str:
 
 @app.get("/")
 def root():
-    return {"name": "Yaply API", "version": "0.3.0", "status": "ok"}
+    return {"name": "Yaply API", "version": "0.4.0", "status": "ok"}
 
 
 @app.get("/health")
@@ -295,6 +333,8 @@ async def transcribe(
     duration_seconds: float = Form(...),
     language: str = Form("en"),
     prompt: str = Form(""),
+    activity: str = Form("daily-yap"),
+    reference_text: str = Form(""),
     authorization: Optional[str] = Header(default=None),
 ):
     claims = await verify_supabase_token(authorization)
@@ -302,6 +342,8 @@ async def transcribe(
         raise HTTPException(status_code=400, detail="Recording must be between 1 and 60 seconds.")
     if language not in {"en", "hi"}:
         raise HTTPException(status_code=400, detail="Language must be en or hi.")
+    if activity not in {"daily-yap", "read-aloud", "lets-discuss", "pronunciation"}:
+        raise HTTPException(status_code=400, detail="Unsupported practice activity.")
     contents = await audio.read()
     if not contents:
         raise HTTPException(status_code=400, detail="The audio recording is empty.")
@@ -317,9 +359,14 @@ async def transcribe(
             temp_path = temp.name
         transcript = await run_in_threadpool(transcribe_file, temp_path, language)
         feedback = build_feedback(transcript, duration_seconds, language, prompt)
+        feedback["activity"] = activity
+        feedback["grammar_corrections"] = []
+        feedback["better_response"] = ""
+        if reference_text.strip():
+            feedback["pronunciation"] = compare_reading(reference_text[:5000], transcript, language)
         if SARVAM_ENABLE_105B:
             try:
-                feedback = await run_in_threadpool(improve_feedback_with_105b, transcript, duration_seconds, language, prompt, feedback)
+                feedback = await run_in_threadpool(improve_feedback_with_105b, transcript, duration_seconds, language, prompt, feedback, activity)
             except Exception:
                 feedback["feedback_source"] = "rule-based-fallback"
         return {"transcript": transcript, "feedback": feedback, "user_id": claims["id"]}

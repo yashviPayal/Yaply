@@ -57,3 +57,6 @@ Desktop.ini
 # Local test / cache files
 .cache/
 .tmp/
+
+# Build 04 backups
+build04-backup-*/

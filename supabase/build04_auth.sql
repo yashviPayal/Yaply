@@ -1,0 +1,1 @@
+-- See the separately supplied build04_auth.sql migration.
