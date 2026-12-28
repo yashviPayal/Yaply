@@ -1,116 +1,84 @@
-# Yaply — Build 04
+# Yaply
 
 **A little yap. A lot of growth.**
 
-Build 04 turns Yaply from a guest-only Daily Yap MVP into an account-based communication coach. It adds email/password accounts, a no-save guest trial, Read Aloud, Let's Discuss, grammar corrections, and a reusable Pronunciation Studio.
+Yaply is a communication-skills coach that helps people practise speaking, reading aloud, expressing opinions and improving pronunciation through short exercises and specific feedback. The product is built around a simple belief: advice to “speak more” is not enough when learners do not receive useful corrections on what they actually said.
 
-## What's new in Build 04
+## What Yaply offers
 
-### Accounts and guest trial
-- Email/password sign-up and sign-in through Supabase Auth.
-- Guest trial remains available without registration.
-- Guest users can record, transcribe and receive feedback, but attempts, transcripts, profiles and progress are not written to Yaply's database.
-- Signed-in users get a profile, saved attempts, history, streak and progress.
-- Existing anonymous sessions from Build 03 continue to work as guest sessions.
+- **Daily Yap:** speak for up to one minute on a topic and receive transcript-grounded coaching.
+- **Read Aloud:** read a passage and compare the recognized words with the reference text.
+- **Let’s Discuss:** respond to a question with an opinion, reasons and examples; receive feedback on clarity, structure and language.
+- **Pronunciation Studio:** practise a word, sentence or previous response using reference-text recognition comparison.
+- **Actionable feedback:** strengths, specific improvements, grammar corrections, a clearer alternative response and a practical next step.
+- **English and Hindi:** switch the interface language independently from the language being practised. Hindi-interface users can practise English without changing the whole interface.
+- **Guest and account modes:** guests can try exercises without saving attempts; registered users can retain their transcript, feedback and progress.
 
-### Practice modules
-- **Daily Yap:** open-ended one-minute speaking prompt.
-- **Read Aloud:** user reads a supplied or editable passage; Yaply compares the reference words with Saaras' recognized transcript.
-- **Let's Discuss:** user answers a discussion question; Sarvam 105B evaluates clarity, reasoning, structure and language.
-- **Pronunciation Studio:** reusable practice area for reading a word, sentence or passage aloud. The same pronunciation practice can be opened from any activity's feedback.
+## How it works
 
-### Coaching feedback
-- Grammar corrections: original phrase, suggested correction and explanation (when returned by Sarvam 105B).
-- Better response: a clearer version that preserves the speaker's intended meaning.
-- Existing strengths, improvements, score, transcript metrics and Bulbul spoken feedback remain.
-- Read Aloud / Pronunciation Studio adds a reference-to-transcript word match, missed words and different/extra recognized words.
+The React + TypeScript + Vite frontend records audio in the browser and sends it to the FastAPI backend. The backend verifies the Supabase session, temporarily processes the audio through Sarvam Saaras v4, and removes the temporary audio file after processing. Sarvam 105B provides transcript-based coaching and topic suggestions when enabled. Rule-based feedback and built-in topics remain available as fallbacks. Bulbul v4 Flash can read feedback aloud.
 
-## Important pronunciation limitation
+Supabase Auth manages guest and email/password sessions. Supabase Postgres stores registered-user profiles and practice attempts under row-level security policies. Guest attempts remain in browser memory and are not written to the progress tables.
 
-Build 04 does **not** claim phoneme-level pronunciation scoring. Saaras v4 is a speech-recognition model, not a dedicated pronunciation-assessment model. The pronunciation panel compares the expected text with the words Saaras recognized. This can identify words that may need another attempt, but it cannot reliably distinguish accent, phoneme quality, intonation or vocal confidence. Treat the percentage as a *recognized-word match*, not a pronunciation grade. The module is deliberately reusable so a dedicated acoustic assessment service can be added later without rebuilding the exercises.
+## Technology
 
-## Sarvam integration
+- Frontend: React, TypeScript, Vite, CSS
+- Backend: Python, FastAPI, Uvicorn
+- Authentication and database: Supabase Auth and PostgreSQL
+- Speech-to-text: Sarvam Saaras v4
+- Coaching and topic generation: Sarvam 105B
+- Feedback speech: Sarvam Bulbul v4 Flash
+- Deployment: Vercel (frontend), Render (backend), Supabase (auth/database)
 
-- **Saaras v4:** audio-to-text for Hindi and English.
-- **Sarvam 105B:** transcript-based coaching, grammar corrections and improved wording.
-- **Bulbul v4 Flash:** reads feedback aloud.
+## Build 05
 
-Audio is temporarily processed and deleted by the backend after the request. Yaply stores transcripts and feedback only for signed-in users. Sarvam's own processing terms still apply to audio sent to its service.
+Build 05 improves the mobile information hierarchy and touch targets, separates interface language from practice language, adds rolling batches of AI-generated speaking topics with a built-in fallback, and introduces consistent diagnostic error codes with friendly user-facing explanations. Shared styling and service boundaries are retained so exercises can reuse the same recording, transcription, feedback and error-handling flows.
 
-## Stack
+## Important assessment boundaries
 
-- Frontend: React, TypeScript, Vite
-- Backend: Python, FastAPI
-- Auth/database: Supabase Auth + PostgreSQL + RLS
-- AI: Sarvam Saaras v4, Sarvam 105B, Bulbul v4 Flash
+Yaply's feedback is grounded in the recognized transcript. It can comment on wording, grammar, clarity, structure, relevance and reasoning. Saaras v4 is a speech-recognition service, not a phoneme-level acoustic evaluator. Read Aloud and Pronunciation Studio compare the reference text with recognized words; they do not claim to measure accent, intonation or precise phoneme quality. A live streaming transcription experience is not currently claimed: Saaras v4 is used through its asynchronous speech-to-text job workflow.
 
-## Upgrade an existing Build 03 project
+## Configuration
 
-1. Back up your project or commit your current working Build 03 state.
-2. Extract the Build 04 patch ZIP.
-3. Run `APPLY-BUILD-04.ps1` from your existing project root. It backs up every replaced file and does not overwrite `backend/.env` or `frontend/.env.local`.
-4. In Supabase SQL Editor, run `supabase/build04_auth.sql` **after** your original `supabase/schema.sql` has been applied.
-5. In Supabase Dashboard → Authentication → Sign In / Providers, enable **Email** and keep **Anonymous Sign-Ins** enabled for the guest trial.
-6. Keep your existing environment values. `SARVAM_ENABLE_105B=true` and `SARVAM_ENABLE_BULBUL=true` should remain enabled for full feedback.
-7. Restart the backend and frontend.
+Frontend environment variables:
 
-## Environment files
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+VITE_API_BASE_URL=https://YOUR_RENDER_BACKEND_URL
+```
 
-No new secret is required. Keep the same values in `frontend/.env.local` and `backend/.env` as Build 03. Backend `SUPABASE_URL` and `SUPABASE_ANON_KEY` must match the frontend Supabase project URL and publishable/legacy anon key. Never expose the Sarvam key or Supabase secret/service-role key in the frontend.
+Backend environment variables:
 
-## Run locally (Windows PowerShell)
+```env
+SARVAM_API_KEY=YOUR_SARVAM_API_KEY
+SARVAM_MODEL=saaras:v4
+SARVAM_ENABLE_105B=true
+SARVAM_ENABLE_BULBUL=true
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+ALLOWED_ORIGINS=https://YOUR_VERCEL_DOMAIN
+```
 
-Terminal 1:
+Enable Email and Anonymous Sign-Ins in Supabase Auth. Build 04's `supabase/build04_auth.sql` migration remains required if it has not already been applied. Build 05 does not introduce a database migration.
+
+## Local development
+
+Run the backend from the `backend` directory:
 
 ```powershell
-cd .\backend
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Terminal 2:
+Run the frontend from the `frontend` directory:
 
 ```powershell
-cd .\frontend
 npm install
 npm run dev
 ```
 
-Open the Vite URL, normally `http://127.0.0.1:5173`.
+## Product direction
 
-## Supabase account configuration
-
-- Enable Email provider for email/password authentication.
-- Keep Anonymous Sign-Ins enabled for guests.
-- For development, decide whether email confirmation is enabled. If enabled, new users must confirm their email before signing in. For public launch, keep email confirmation enabled and configure the Supabase Auth Site URL and redirect URLs for the deployed domain.
-- Run the Build 04 SQL migration. It updates RLS policies so anonymous JWTs cannot read or write `profiles` or `attempts`; signed-in users can access only their own rows.
-
-## Verification checklist
-
-- [ ] Guest trial starts without an email/password.
-- [ ] Guest can record Daily Yap, Read Aloud and Let's Discuss.
-- [ ] Guest attempts do not create rows in `profiles` or `attempts`.
-- [ ] Email sign-up and sign-in work.
-- [ ] Signed-in account creates/loads one profile.
-- [ ] Daily Yap saves an attempt for signed-in users.
-- [ ] Read Aloud returns transcript and recognized-word comparison.
-- [ ] Let's Discuss returns transcript, grammar feedback and a better-response example when Sarvam 105B returns them.
-- [ ] Pronunciation Studio works independently.
-- [ ] Feedback from any activity can open Pronunciation Studio using that transcript as the practice text.
-- [ ] Bulbul feedback playback still works.
-- [ ] Sign out and sign in again; saved attempts remain available.
-- [ ] A guest cannot read or write progress through Supabase RLS.
-
-## Current limitations
-
-- Pronunciation is recognition-based text alignment, not phoneme-level acoustic evaluation.
-- Grammar corrections and improved responses depend on Sarvam 105B; if it is unavailable, the base transcript feedback remains, but detailed grammar corrections may be empty.
-- Let's Discuss currently provides a prompt and transcript-based coaching; a live multi-turn AI conversation partner is a later build.
-- Quick Think and Real Life roleplay are planned for a later build.
-- Add rate limits, abuse protection, monitoring, account recovery and privacy/legal review before a public launch.
-
-## Build history
-
-See `BUILD-LOG.md` for the milestone history and implementation notes.
+Yaply is intended to become a practical communication coach rather than a grammar-drill app. Future work can deepen the practice pathways, add richer progress insights, and introduce genuinely streaming speech feedback when supported by the selected speech provider. Provider integrations should remain replaceable behind the existing API boundary.

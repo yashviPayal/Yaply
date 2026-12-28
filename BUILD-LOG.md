@@ -30,3 +30,18 @@
 ## Known technical boundaries
 - Saaras v4 provides speech recognition, not a phoneme-level pronunciation score. The current comparison is expected text versus recognized words.
 - A real multi-turn discussion partner, Quick Think, Real Life roleplay, richer progress analytics, password reset and production hardening remain future work.
+
+
+## Build 05 — Mobile experience, bilingual practice and faster topic preparation
+- Reworked responsive layout rules for narrow screens, compact spacing, touch-friendly controls, safe-area navigation and clearer primary actions.
+- Added independent interface-language and practice-language controls so Hindi UI users can practise English (and vice versa).
+- Added an authenticated topic-generation endpoint that returns a small batch of fresh Daily Yap / Let's Discuss prompts using Sarvam 105B, with a deterministic English/Hindi fallback and a short server-side cache.
+- Extracted reusable LanguageToggle and StatusMessage components; kept authentication and feedback as independently reusable UI components.
+- Added typed frontend API errors and diagnostic codes (for example AUTH-401, AUDIO-413, AI-502 and TIMEOUT-504) while retaining actionable provider details.
+- Updated product documentation to describe implemented behaviour and technical boundaries.
+- No database migration or schema change is required.
+
+## Build 05 technical boundary
+- Topic prompts are generated in rolling batches and cached briefly to avoid an LLM call for every topic tap.
+- Audio transcription is still a batch Saaras v4 job. The UI can show processing stages, but true partial/streaming transcript delivery requires a real-time speech API and is not claimed by this build.
+- The 105B coaching request remains transcript-based; acoustic pronunciation scoring is not introduced.

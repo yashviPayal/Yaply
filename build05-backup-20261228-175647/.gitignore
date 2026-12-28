@@ -1,0 +1,62 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local backups and generated artifacts
+frontend-backup/
+build03-backup-*/
+build03-update-backup-*/
+*.zip
+uploads/
+audio/
+*.wav
+*.mp3
+*.webm
+*.m4a
+*.ogg
+
+# Logs
+*.log
+logs/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local test / cache files
+.cache/
+.tmp/
+
+# Build 04 backups
+build04-backup-*/

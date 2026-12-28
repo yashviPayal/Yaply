@@ -2,6 +2,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -24,7 +25,7 @@ SARVAM_ENABLE_105B = os.getenv("SARVAM_ENABLE_105B", "true").lower() == "true"
 SARVAM_ENABLE_BULBUL = os.getenv("SARVAM_ENABLE_BULBUL", "true").lower() == "true"
 ALLOWED_ORIGINS = [item.strip() for item in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if item.strip()]
 
-app = FastAPI(title="Yaply API", version="0.4.0", description="Yaply speech transcription and communication coaching API")
+app = FastAPI(title="Yaply API", version="0.5.0", description="Yaply speech transcription and communication coaching API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -292,6 +293,72 @@ def compare_reading(reference_text: str, transcript: str, language: str) -> dict
     }
 
 
+class TopicRequest(BaseModel):
+    language: str = Field(pattern="^(en|hi)$")
+    activity: str = Field(pattern="^(daily-yap|lets-discuss)$")
+
+
+_TOPIC_CACHE: dict[str, tuple[float, list[str], str]] = {}
+
+
+def generate_topic_batch(language: str, activity: str) -> tuple[list[str], str]:
+    """Generate a small rolling batch of age-neutral, discussion-friendly prompts."""
+    key = f"{language}:{activity}"
+    cached = _TOPIC_CACHE.get(key)
+    if cached and time.time() - cached[0] < 900:
+        return cached[1], cached[2]
+    fallback = {
+        "en": [
+            "What is one small change that could make your neighbourhood better? Explain why.",
+            "Should people learn how to manage money at school? Give an example.",
+            "Describe a time when listening carefully could solve a misunderstanding.",
+            "If you could improve one everyday service, what would you change and why?",
+        ],
+        "hi": [
+            "आपके इलाके को बेहतर बनाने के लिए कौन-सा छोटा बदलाव किया जा सकता है? कारण बताइए।",
+            "क्या स्कूल में पैसों का सही उपयोग करना सिखाना चाहिए? उदाहरण दीजिए।",
+            "किसी गलतफहमी को दूर करने में ध्यान से सुनना कैसे मदद कर सकता है?",
+            "अगर आप रोज़मर्रा की किसी सेवा को बेहतर बना सकें, तो क्या बदलेंगे और क्यों?",
+        ],
+    }[language]
+    if not SARVAM_API_KEY or not SARVAM_ENABLE_105B:
+        _TOPIC_CACHE[key] = (time.time(), fallback, "fallback")
+        return fallback, "fallback"
+    try:
+        client = SarvamAI(api_subscription_key=SARVAM_API_KEY)
+        language_name = "Hindi" if language == "hi" else "English"
+        exercise = "one-minute speaking" if activity == "daily-yap" else "opinion and discussion"
+        response = client.chat.completions_v2(
+            model="sarvam-105b",
+            messages=[
+                {"role": "system", "content": f"Create exactly 4 original, inclusive, everyday {exercise} prompts in {language_name}. Each prompt should invite a clear opinion, reason, and example. Avoid politics, sensitive personal disclosures, and specialist knowledge. Return a JSON array of 4 strings only."},
+                {"role": "user", "content": "Create a fresh set of prompts. Do not repeat generic prompts about favourite food or hobbies."},
+            ],
+            temperature=0.7,
+            max_tokens=450,
+            reasoning_effort=None,
+        )
+        content = response.choices[0].message.content or ""
+        match = re.search(r"\[.*\]", content, re.S)
+        values = json.loads(match.group(0) if match else content)
+        topics = [str(x).strip()[:350] for x in values if str(x).strip()][:4]
+        if len(topics) < 3:
+            raise ValueError("The topic model returned too few prompts.")
+        _TOPIC_CACHE[key] = (time.time(), topics, "sarvam-105b")
+        return topics, "sarvam-105b"
+    except Exception as exc:
+        print(f"[Topic generation] Falling back to built-in prompts: {type(exc).__name__}")
+        _TOPIC_CACHE[key] = (time.time(), fallback, "fallback")
+        return fallback, "fallback"
+
+
+@app.post("/api/topics")
+async def get_topics(payload: TopicRequest, authorization: Optional[str] = Header(default=None)):
+    await verify_supabase_token(authorization)
+    topics, source = await run_in_threadpool(generate_topic_batch, payload.language, payload.activity)
+    return {"topics": topics, "source": source}
+
+
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2500)
     language: str = Field(pattern="^(en|hi)$")
@@ -319,7 +386,7 @@ def transcribe_file(path: str, language: str) -> str:
 
 @app.get("/")
 def root():
-    return {"name": "Yaply API", "version": "0.4.0", "status": "ok"}
+    return {"name": "Yaply API", "version": "0.5.0", "status": "ok"}
 
 
 @app.get("/health")
