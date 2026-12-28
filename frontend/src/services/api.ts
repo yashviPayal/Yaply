@@ -19,36 +19,6 @@ export type Feedback = {
 }
 export type Attempt = { id: string; user_id: string; activity: Activity; language: Language; prompt: string; transcript: string; duration_seconds: number; score: number; feedback: Feedback; created_at: string }
 export type TranscriptionResult = { transcript: string; feedback: Feedback; user_id: string }
-export type TopicResult = { topics: string[]; source: 'sarvam-105b' | 'fallback' }
-
-export class YaplyApiError extends Error {
-  code: string
-  status: number
-  constructor(message: string, code: string, status: number) { super(message); this.name = 'YaplyApiError'; this.code = code; this.status = status }
-}
-
-function errorCode(status: number): string {
-  if (status === 401) return 'AUTH-401'
-  if (status === 403) return 'ACCESS-403'
-  if (status === 413) return 'AUDIO-413'
-  if (status === 422) return 'INPUT-422'
-  if (status === 429) return 'RATE-429'
-  if (status === 502) return 'AI-502'
-  if (status === 503) return 'SERVICE-503'
-  if (status === 504) return 'TIMEOUT-504'
-  if (status >= 500) return 'SERVER-500'
-  return `REQUEST-${status}`
-}
-
-async function readApiError(response: Response, fallback: string): Promise<YaplyApiError> {
-  const payload = await response.json().catch(() => ({})) as { detail?: string; message?: string; code?: string }
-  return new YaplyApiError(payload.detail || payload.message || fallback, payload.code || errorCode(response.status), response.status)
-}
-
-async function safeFetch(input: RequestInfo | URL, init: RequestInit, action: string): Promise<Response> {
-  try { return await fetch(input, init) }
-  catch { throw new YaplyApiError(`Yaply could not reach the backend while ${action}. Check the Render service URL, service health and ALLOWED_ORIGINS CORS setting.`, 'NETWORK-001', 0) }
-}
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
   const { data, error } = await supabase.auth.getUser()
@@ -114,8 +84,8 @@ export async function transcribeAudio(blob: Blob, duration: number, language: La
   form.append('audio', blob, `yaply-${Date.now()}.${extension}`)
   form.append('duration_seconds', String(Math.max(1, Math.round(duration))))
   form.append('language', language); form.append('prompt', prompt); form.append('activity', activity); form.append('reference_text', referenceText)
-  const response = await safeFetch(`${apiBase}/api/transcribe`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body: form }, 'uploading your recording')
-  if (!response.ok) throw await readApiError(response, `Transcription failed (${response.status}).`)
+  const response = await fetch(`${apiBase}/api/transcribe`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body: form })
+  if (!response.ok) { const payload = await response.json().catch(() => ({})) as { detail?: string }; throw new Error(payload.detail || `Transcription failed (${response.status}).`) }
   return response.json() as Promise<TranscriptionResult>
 }
 
@@ -129,21 +99,8 @@ export async function saveAttempt(userId: string, language: Language, prompt: st
 export async function speakFeedback(text: string, language: Language): Promise<string> {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession()
   if (sessionError || !session) throw new Error('Your Yaply session expired. Please try again.')
-  const response = await safeFetch(`${apiBase}/api/speak`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ text, language }) }, 'generating audio feedback')
-  if (!response.ok) throw await readApiError(response, `Voice feedback failed (${response.status}).`)
+  const response = await fetch(`${apiBase}/api/speak`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ text, language }) })
+  if (!response.ok) { const payload = await response.json().catch(() => ({})) as { detail?: string }; throw new Error(payload.detail || `Voice feedback failed (${response.status}).`) }
   const payload = await response.json() as { audio_base64: string }
   return payload.audio_base64
-}
-
-
-export async function getTopicIdeas(language: Language, activity: 'daily-yap' | 'lets-discuss'): Promise<TopicResult> {
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-  if (sessionError || !session) throw new YaplyApiError('Your Yaply session expired. Please sign in again.', 'AUTH-401', 401)
-  const response = await safeFetch(`${apiBase}/api/topics`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ language, activity }),
-  }, 'loading speaking topics')
-  if (!response.ok) throw await readApiError(response, `Topic generation failed (${response.status}).`)
-  return response.json() as Promise<TopicResult>
 }
