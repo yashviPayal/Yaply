@@ -24,11 +24,12 @@ _FALLBACK = {
     ],
 }
 
-def generate_topics(language: str, interests: list[str] | None = None, difficulty: str = "adaptive", provider=None) -> list[dict]:
+def generate_topics(language: str, interests: list[str] | None = None, difficulty: str = "adaptive", provider=None, goals: list[str] | None = None) -> list[dict]:
     if language not in {"en", "hi"}:
         raise ValueError("Unsupported language.")
     clean_interests = [str(x).strip()[:60] for x in (interests or []) if str(x).strip()][:8]
-    key = hashlib.sha256(json.dumps([language, clean_interests, difficulty], ensure_ascii=False).encode("utf-8")).hexdigest()
+    clean_goals = [str(x).strip()[:60] for x in (goals or []) if str(x).strip()][:8]
+    key = hashlib.sha256(json.dumps([language, clean_interests, clean_goals, difficulty], ensure_ascii=False).encode("utf-8")).hexdigest()
     now = time.monotonic()
     cached = _CACHE.get(key)
     if cached and now - cached[0] < _TTL_SECONDS:
@@ -46,7 +47,7 @@ def generate_topics(language: str, interests: list[str] | None = None, difficult
             )
             raw = active_provider.complete_json(system, {
                 "language": "Hindi" if language == "hi" else "English",
-                "interests": clean_interests, "difficulty": difficulty,
+                "interests": clean_interests, "communication_goals": clean_goals, "difficulty": difficulty,
             }, max_tokens=650)
             parsed = _extract_json(raw)
             candidates = parsed.get("topics")

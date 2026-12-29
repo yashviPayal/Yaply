@@ -112,13 +112,13 @@ export async function speakFeedback(text: string, language: Language): Promise<s
 }
 
 
-export async function generateTopics(language: Language, interests: string[] = [], difficulty = 'adaptive'): Promise<GeneratedTopic[]> {
+export async function generateTopics(language: Language, interests: string[] = [], difficulty = 'adaptive', goals: string[] = []): Promise<GeneratedTopic[]> {
   const { data: { session }, error } = await supabase.auth.getSession()
   if (error || !session) throw new Error('Your Yaply session expired. Please sign in again.')
   const response = await fetch(`${apiBase}/api/intelligence/topics`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ language, interests, difficulty }),
+    body: JSON.stringify({ language, interests, goals, difficulty }),
   })
   if (!response.ok) throw new Error(`Topic generation failed (${response.status}).`)
   const payload = await response.json() as { topics: GeneratedTopic[] }
@@ -135,4 +135,32 @@ export async function getDiscussionTurn(prompt: string, turns: DiscussionTurn[],
   })
   if (!response.ok) throw new Error(`Discussion partner failed (${response.status}).`)
   return response.json() as Promise<{ reply: string; stage: string; done: boolean; coach_focus?: string; fallback: boolean }>
+}
+
+
+export type DiscussionAssessment = {
+  relevant: boolean | null
+  relevance_available: boolean
+  reply: string
+  stage: 'continue' | 'redirect' | 'wrap_up' | 'fallback'
+  coach_focus?: string
+  fallback: boolean
+}
+
+export async function assessDiscussionResponse(
+  prompt: string, transcript: string, turns: DiscussionTurn[],
+  language: Language, interfaceLanguage: Language = language,
+): Promise<DiscussionAssessment> {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error || !session) throw new Error('Your Yaply session expired. Please sign in again.')
+  const response = await fetch(`${apiBase}/api/intelligence/discussion/respond`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, transcript, turns: turns.slice(-8), language, interface_language: interfaceLanguage }),
+  })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { detail?: string }
+    throw new Error(payload.detail || `Discussion relevance check failed (${response.status}).`)
+  }
+  return response.json() as Promise<DiscussionAssessment>
 }
