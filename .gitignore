@@ -60,3 +60,9 @@ Desktop.ini
 
 # Build 04 backups
 build04-backup-*/
+
+# Local backups - never commit
+/build*-backup-/
+/backup/
+/backups/
+**/build*-backup-/
