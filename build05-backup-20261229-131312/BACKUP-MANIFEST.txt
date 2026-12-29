@@ -1,0 +1,15 @@
+NEW	BUILD-05-NOTES.md	-
+REPLACED	backend\app\main.py	622051AD05DF52579FEF3DD8B2DFE8DA7FC14DC169B2EF95686C15B32DA9868A
+NEW	backend\app\main_auth.py	-
+NEW	backend\app\api\intelligence.py	-
+NEW	backend\app\services\ai\__init__.py	-
+NEW	backend\app\services\ai\coach.py	-
+NEW	backend\app\services\ai\config.py	-
+NEW	backend\app\services\ai\discussion.py	-
+NEW	backend\app\services\ai\sarvam_provider.py	-
+NEW	backend\app\services\ai\text_analysis.py	-
+NEW	backend\app\services\ai\topics.py	-
+NEW	backend\tests\test_coach.py	-
+NEW	backend\tests\test_text_analysis.py	-
+REPLACED	frontend\src\App.tsx	1104EBC28655ABE2C680D8536A69FB15671B43EC3AC4A5238307A4BE5623EE3C
+REPLACED	frontend\src\services\api.ts	67E8BEA642F3483CDF57E7C3B465E8633EBCA7B27C7D23791B30AA5BE461DE1F

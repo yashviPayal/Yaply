@@ -11,14 +11,20 @@ export type Language = 'en' | 'hi'
 export type Activity = 'daily-yap' | 'read-aloud' | 'lets-discuss' | 'pronunciation'
 export type Profile = { id: string; display_name: string; preferred_language: Language }
 export type PronunciationResult = { reference_word_count: number; recognized_word_count: number; accuracy_percent: number; missed_words: string[]; different_or_extra_words: string[]; assessment_scope: string }
-export type GrammarCorrection = { original: string; correction: string; explanation: string }
+export type GrammarCorrection = { original: string; correction: string; explanation: string; kind?: 'grammar_error' | 'style_suggestion' }
 export type Feedback = {
   score: number; summary: string; metrics: { word_count: number; words_per_minute: number; filler_count: number; vocabulary_variety_percent: number }
   strengths: string[]; improvements: string[]; next_tip: string; assessment_scope: string; language: Language; prompt: string
   grammar_corrections?: GrammarCorrection[]; better_response?: string; pronunciation?: PronunciationResult; feedback_source?: string; activity?: Activity
+  recurring_patterns?: { pattern: string; evidence: string; status: 'recurring' | 'emerging' | 'resolved' | 'observed' }[]
+  clarity_feedback?: string; fluency_feedback?: string; score_label?: string; practice_language?: Language; interface_language?: Language
 }
 export type Attempt = { id: string; user_id: string; activity: Activity; language: Language; prompt: string; transcript: string; duration_seconds: number; score: number; feedback: Feedback; created_at: string }
 export type TranscriptionResult = { transcript: string; feedback: Feedback; user_id: string }
+export type HistoryContextItem = { activity: Activity; transcript: string; created_at?: string }
+export type GeneratedTopic = { title: string; context: string; goal: string }
+export type DiscussionTurn = { role: 'assistant' | 'user'; content: string }
+
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
   const { data, error } = await supabase.auth.getUser()
@@ -76,14 +82,14 @@ export async function loadAttempts(userId: string): Promise<Attempt[]> {
   return (data || []) as Attempt[]
 }
 
-export async function transcribeAudio(blob: Blob, duration: number, language: Language, prompt: string, activity: Activity, referenceText = ''): Promise<TranscriptionResult> {
+export async function transcribeAudio(blob: Blob, duration: number, language: Language, prompt: string, activity: Activity, referenceText = '', historyContext: HistoryContextItem[] = [], interfaceLanguage: Language = language): Promise<TranscriptionResult> {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession()
   if (sessionError || !session) throw new Error('Your Yaply session expired. Please start again.')
   const form = new FormData()
   const extension = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm'
   form.append('audio', blob, `yaply-${Date.now()}.${extension}`)
   form.append('duration_seconds', String(Math.max(1, Math.round(duration))))
-  form.append('language', language); form.append('prompt', prompt); form.append('activity', activity); form.append('reference_text', referenceText)
+  form.append('language', language); form.append('interface_language', interfaceLanguage); form.append('prompt', prompt); form.append('activity', activity); form.append('reference_text', referenceText); form.append('history_context', JSON.stringify(historyContext.slice(0, 8)))
   const response = await fetch(`${apiBase}/api/transcribe`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body: form })
   if (!response.ok) { const payload = await response.json().catch(() => ({})) as { detail?: string }; throw new Error(payload.detail || `Transcription failed (${response.status}).`) }
   return response.json() as Promise<TranscriptionResult>
@@ -103,4 +109,30 @@ export async function speakFeedback(text: string, language: Language): Promise<s
   if (!response.ok) { const payload = await response.json().catch(() => ({})) as { detail?: string }; throw new Error(payload.detail || `Voice feedback failed (${response.status}).`) }
   const payload = await response.json() as { audio_base64: string }
   return payload.audio_base64
+}
+
+
+export async function generateTopics(language: Language, interests: string[] = [], difficulty = 'adaptive'): Promise<GeneratedTopic[]> {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error || !session) throw new Error('Your Yaply session expired. Please sign in again.')
+  const response = await fetch(`${apiBase}/api/intelligence/topics`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language, interests, difficulty }),
+  })
+  if (!response.ok) throw new Error(`Topic generation failed (${response.status}).`)
+  const payload = await response.json() as { topics: GeneratedTopic[] }
+  return payload.topics
+}
+
+export async function getDiscussionTurn(prompt: string, turns: DiscussionTurn[], language: Language, interfaceLanguage: Language = language) {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  if (error || !session) throw new Error('Your Yaply session expired. Please sign in again.')
+  const response = await fetch(`${apiBase}/api/intelligence/discussion/next`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, turns: turns.slice(-8), language, interface_language: interfaceLanguage }),
+  })
+  if (!response.ok) throw new Error(`Discussion partner failed (${response.status}).`)
+  return response.json() as Promise<{ reply: string; stage: string; done: boolean; coach_focus?: string; fallback: boolean }>
 }
