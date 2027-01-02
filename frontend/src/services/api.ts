@@ -10,14 +10,14 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, { auth: { per
 export type Language = 'en' | 'hi'
 export type Activity = 'daily-yap' | 'read-aloud' | 'lets-discuss' | 'pronunciation'
 export type Profile = { id: string; display_name: string; preferred_language: Language }
-export type PronunciationResult = { reference_word_count: number; recognized_word_count: number; accuracy_percent: number; missed_words: string[]; different_or_extra_words: string[]; assessment_scope: string }
+export type PronunciationResult = { reference_word_count: number; recognized_word_count: number; matched_word_count?: number; accuracy_percent: number; missed_words: string[]; different_or_extra_words: string[]; assessment_scope: string }
 export type GrammarCorrection = { original: string; correction: string; explanation: string; kind?: 'grammar_error' | 'style_suggestion' }
 export type Feedback = {
-  score: number; summary: string; metrics: { word_count: number; words_per_minute: number; filler_count: number; vocabulary_variety_percent: number }
+  score: number; score_label?: string; score_breakdown?: { method: string; is_validated_communication_score: boolean; maximum: number; components: Record<string, number>; formula: string; note: string }; summary: string; metrics: { word_count: number; words_per_minute: number; filler_count: number; vocabulary_variety_percent: number }
   strengths: string[]; improvements: string[]; next_tip: string; assessment_scope: string; language: Language; prompt: string
   grammar_corrections?: GrammarCorrection[]; better_response?: string; pronunciation?: PronunciationResult; feedback_source?: string; activity?: Activity
   recurring_patterns?: { pattern: string; evidence: string; status: 'recurring' | 'emerging' | 'resolved' | 'observed' }[]
-  clarity_feedback?: string; fluency_feedback?: string; score_label?: string; practice_language?: Language; interface_language?: Language
+  clarity_feedback?: string; fluency_feedback?: string; practice_language?: Language; interface_language?: Language
 }
 export type Attempt = { id: string; user_id: string; activity: Activity; language: Language; prompt: string; transcript: string; duration_seconds: number; score: number; feedback: Feedback; created_at: string }
 export type TranscriptionResult = { transcript: string; feedback: Feedback; user_id: string }
@@ -50,7 +50,12 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 }
 
 export async function signUp(email: string, password: string): Promise<{ user: AuthUser | null; needsConfirmation: boolean }> {
-  const { data, error } = await supabase.auth.signUp({ email: email.trim(), password })
+  const redirectTo = (import.meta.env.VITE_AUTH_REDIRECT_URL as string | undefined)?.trim() || window.location.origin
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: { emailRedirectTo: redirectTo },
+  })
   if (error) throw error
   return { user: data.user, needsConfirmation: !data.session }
 }

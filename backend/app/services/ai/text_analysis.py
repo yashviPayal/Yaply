@@ -6,12 +6,12 @@ from collections import Counter
 EN_FILLERS = {
     "um": r"\bum+\b", "uh": r"\buh+\b", "you know": r"\byou know\b",
     "i mean": r"\bi mean\b", "basically": r"\bbasically\b",
-    "actually": r"\bactually\b", "like": r"\blike\b",
+    "actually": r"\bactually\b",
     "kind of": r"\bkind of\b", "sort of": r"\bsort of\b",
 }
 HI_FILLERS = {
     "मतलब": r"मतलब", "यानी": r"यानी", "हम्म": r"हम्म",
-    "वो": r"वो", "देखिए": r"देखिए",
+    "देखिए": r"देखिए",
 }
 
 def tokenize(text: str) -> list[str]:
@@ -63,23 +63,84 @@ def baseline_feedback(transcript: str, duration: float, language: str, prompt: s
         next_tip = "Try: main point → reason → one example → takeaway."
         scope = "This analysis is transcript-based; it does not assess voice, accent, pronunciation or confidence acoustically."
 
+    # Make the deterministic fallback refer to words the user actually said.
+    if count and activity in {"daily-yap", "lets-discuss"}:
+        excerpt = clean[:100].strip()
+        quoted = f'“{excerpt}”'
+        improvements = []
+        if not has_position:
+            improvements.append(
+                f'Your response starts with {quoted}. State your answer to the question directly before adding background.'
+                if language == "en" else
+                f'आपका जवाब {quoted} से शुरू होता है। आगे बढ़ने से पहले सवाल का सीधा उत्तर एक वाक्य में दें।'
+            )
+        if not has_reason:
+            improvements.append(
+                f'You said {quoted}. Add the specific reason that connects this point to your conclusion.'
+                if language == "en" else
+                f'आपने {quoted} कहा। इसके साथ वह खास कारण जोड़ें जो आपकी बात को निष्कर्ष से जोड़ता है।'
+            )
+        if not has_example:
+            improvements.append(
+                f'You said {quoted}. Add one concrete situation that demonstrates this point.'
+                if language == "en" else
+                f'आपने {quoted} कहा। इस बात को दिखाने वाली एक ठोस स्थिति या उदाहरण जोड़ें।'
+            )
+        if filler_total:
+            improvements.append(
+                f'The transcript contains {filler_total} detected filler word(s). Try pausing briefly instead of using them.'
+                if language == "en" else
+                f'ट्रांसक्रिप्ट में {filler_total} बार भराव शब्द मिले। उनकी जगह छोटा विराम लेने की कोशिश करें।'
+            )
+
+    if count and activity in {"daily-yap", "lets-discuss"}:
+        if language == "en":
+            summary = f"Your transcript contains {count} words across {sentence_count} sentence(s). The suggestions below are based on this response."
+        else:
+            summary = f"आपकी ट्रांसक्रिप्ट में {count} शब्द और {sentence_count} वाक्य हैं। नीचे के सुझाव इसी जवाब पर आधारित हैं।"
+        if improvements:
+            next_tip = improvements[0]
+
+    # Transparent transcript-only practice indicator. This is a heuristic,
+    # not a validated measure of communication ability or speaking quality.
     if count == 0:
-        score = 0
+        score_parts = {
+            "word_volume": 0, "vocabulary_variety": 0,
+            "sentence_structure": 0, "reasoning_signal": 0,
+            "example_signal": 0, "filler_penalty": 0,
+        }
     else:
-        # A transparent practice indicator, not a validated communication score.
-        score = 40 + min(20, count * 0.35) + min(10, variety * 0.1)
-        score += 7 if has_position else 0
-        score += 7 if has_reason else 0
-        score += 6 if has_example else 0
-        score -= min(15, filler_total * 2)
-        score = max(0, min(90, round(score)))
+        score_parts = {
+            "word_volume": round(min(25, count / 60 * 25)),
+            "vocabulary_variety": round(min(20, variety / 70 * 20)),
+            "sentence_structure": round(min(15, sentence_count / 4 * 15)),
+            "reasoning_signal": 20 if has_reason else 0,
+            "example_signal": 20 if has_example else 0,
+            "filler_penalty": -min(10, filler_total * 2),
+        }
+    score = max(0, min(100, sum(score_parts.values())))
     if not strengths:
-        strengths = ["You completed a practice attempt."]
+        strengths = (
+            [f"Your response contains {count} recognised words." if language == "en" else f"आपके जवाब में {count} पहचाने गए शब्द हैं।"]
+            if count else ["No words were recognised in this recording." if language == "en" else "इस रिकॉर्डिंग में कोई शब्द पहचाना नहीं गया।"]
+        )
     if not improvements:
-        improvements = ["Keep the same clarity and make your next example more specific."]
+        improvements = [
+            "No issue was detected by the available transcript checks. Treat this as a limited automated assessment, not proof that the response was perfect."
+            if language == "en" else
+            "उपलब्ध ट्रांसक्रिप्ट जाँच में कोई स्पष्ट समस्या नहीं मिली। इसे सीमित स्वचालित आकलन मानें, पूर्णता का प्रमाण नहीं।"
+        ]
     return {
         "score": score,
-        "score_label": "practice_indicator_not_validated",
+        "score_label": "transcript_practice_indicator",
+        "score_breakdown": {
+            "method": "heuristic_from_transcript",
+            "is_validated_communication_score": False,
+            "maximum": 100,
+            "components": score_parts,
+            "formula": "word volume (0-25) + vocabulary variety (0-20) + sentence structure (0-15) + reasoning signal (0 or 20) + example signal (0 or 20) - filler penalty (0 to 10)",
+            "note": "Calculated from transcript text only. It does not measure pronunciation, confidence, vocal delivery or overall communication ability.",
+        },
         "summary": summary,
         "metrics": {
             "word_count": count, "words_per_minute": wpm,
@@ -115,6 +176,8 @@ def compare_reading(reference_text: str, transcript: str) -> dict:
         "reference_word_count": len(expected),
         "recognized_word_count": len(matched),
         "accuracy_percent": round(100 * len(matched) / len(expected)),
+        "matched_word_count": len(matched),
+        "match_method": "sequence_alignment",
         "missed_words": missed[:30],
         "different_or_extra_words": extra[:30],
         "assessment_scope": "Recognition-based comparison with the reference text. It is not phoneme-level or acoustic pronunciation scoring.",

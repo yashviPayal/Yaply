@@ -15,8 +15,11 @@ class TextAnalysisTests(unittest.TestCase):
     def test_metrics_are_bounded(self):
         result = baseline_feedback("I think this works because here is one example.", 20, "en", "Prompt", "daily-yap")
         self.assertGreaterEqual(result["score"], 0)
-        self.assertLessEqual(result["score"], 90)
+        self.assertLessEqual(result["score"], 100)
         self.assertGreater(result["metrics"]["words_per_minute"], 0)
+        self.assertEqual(result["score_breakdown"]["method"], "heuristic_from_transcript")
+        self.assertFalse(result["score_breakdown"]["is_validated_communication_score"])
+        self.assertEqual(result["score"], sum(result["score_breakdown"]["components"].values()))
 
     def test_reading_alignment(self):
         result = compare_reading("The quick brown fox", "The brown fox jumps")

@@ -2,9 +2,10 @@
 from typing import Optional
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, constr
 
 from ..main_auth import verify_supabase_token
+from ..security import enforce_rate_limit
 from ..services.ai.topics import generate_topics
 from ..services.ai.discussion import next_discussion_turn, evaluate_discussion_response
 
@@ -12,9 +13,9 @@ router = APIRouter(prefix="/api/intelligence", tags=["Intelligence"])
 
 class TopicsRequest(BaseModel):
     language: str = Field(pattern="^(en|hi)$")
-    interests: list[str] = Field(default_factory=list, max_length=8)
-    goals: list[str] = Field(default_factory=list, max_length=8)
-    difficulty: str = Field(default="adaptive", max_length=30)
+    interests: list[constr(max_length=80)] = Field(default_factory=list, max_length=8)
+    goals: list[constr(max_length=80)] = Field(default_factory=list, max_length=8)
+    difficulty: str = Field(default="adaptive", pattern="^(adaptive|beginner|intermediate|advanced)$")
 
 class DiscussionRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1000)
@@ -24,7 +25,8 @@ class DiscussionRequest(BaseModel):
 
 @router.post("/topics")
 async def topics(payload: TopicsRequest, authorization: Optional[str] = Header(default=None)):
-    await verify_supabase_token(authorization)
+    claims = await verify_supabase_token(authorization)
+    enforce_rate_limit(str(claims["id"]), "topics", 30)
     try:
         topics_result = await run_in_threadpool(generate_topics, payload.language, payload.interests, payload.difficulty, None, payload.goals)
         return {"topics": topics_result}
@@ -33,7 +35,8 @@ async def topics(payload: TopicsRequest, authorization: Optional[str] = Header(d
 
 @router.post("/discussion/next")
 async def discussion_next(payload: DiscussionRequest, authorization: Optional[str] = Header(default=None)):
-    await verify_supabase_token(authorization)
+    claims = await verify_supabase_token(authorization)
+    enforce_rate_limit(str(claims["id"]), "discussion", 45)
     try:
         return await run_in_threadpool(
             next_discussion_turn,
@@ -52,7 +55,8 @@ class DiscussionResponseRequest(BaseModel):
 
 @router.post("/discussion/respond")
 async def discussion_respond(payload: DiscussionResponseRequest, authorization: Optional[str] = Header(default=None)):
-    await verify_supabase_token(authorization)
+    claims = await verify_supabase_token(authorization)
+    enforce_rate_limit(str(claims["id"]), "discussion", 45)
     try:
         return await run_in_threadpool(
             evaluate_discussion_response, payload.prompt, payload.transcript,
